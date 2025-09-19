@@ -27,14 +27,22 @@ document.addEventListener('DOMContentLoaded', function() {
     loadEmployees();
     
     // Add default employee (Himanshu Sharma) if no employees exist
-    if (!localStorage.getItem('employees')) {
+    if (!localStorage.getItem('employees') || localStorage.getItem('employees') === '[]') {
+        console.log('Adding default employee...');
         const defaultEmployee = {
             name: 'Himanshu Sharma',
-            startTime: '22:00', // 10:00 PM
-            endTime: '02:00'    // 2:00 AM (next day)
+            startTime: '10:00 PM', // 10:00 PM
+            endTime: '2:00 AM',    // 2:00 AM (next day)
+            timezone: 'IST'        // Default timezone
         };
         const employees = [defaultEmployee];
-        localStorage.setItem('employees', JSON.stringify(employees));
+        try {
+            localStorage.setItem('employees', JSON.stringify(employees));
+            console.log('Default employee added:', defaultEmployee);
+        } catch (error) {
+            console.error('Error saving default employee:', error);
+        }
+        // Reload employees
         loadEmployees();
     }
 });
@@ -138,8 +146,8 @@ function convertTimeZone(timeString, fromTZ, toTZ, referenceDate = new Date()) {
         const inputDate = new Date(referenceDate);
         inputDate.setHours(hours, minutes, 0, 0);
         
-        // Prepare result date
-        const resultDate = new Date(inputDate);
+        // Prepare result date - ensure we're working with a clean date
+        const resultDate = new Date(inputDate.getTime());
 
         // IST ↔ EST/EDT conversion
         if (fromTZ === 'IST' && (toTZ === 'EST' || toTZ === 'EDT')) {
@@ -315,12 +323,63 @@ function addEmployee() {
     loadEmployees();
 }
 
+// Function to parse time string to minutes since midnight
+function timeToMinutes(timeStr) {
+    if (!timeStr) return 0;
+    
+    // Handle 12-hour format (e.g., '10:00 PM' or '2:00 AM')
+    if (timeStr.includes('AM') || timeStr.includes('PM')) {
+        const [time, period] = timeStr.split(' ');
+        let [hours, minutes] = time.split(':').map(Number);
+        
+        if (period === 'PM' && hours < 12) hours += 12;
+        if (period === 'AM' && hours === 12) hours = 0;
+        
+        return hours * 60 + minutes;
+    } 
+    // Handle 24-hour format (e.g., '22:00' or '02:00')
+    else {
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        return hours * 60 + minutes;
+    }
+}
+
 // Function to format time range with day/night indicators
 function formatTimeRange(startTime, endTime, fromTZ, toTZ) {
     try {
-        const formattedStart = convertTimeZone(startTime, fromTZ, toTZ) || '--:-- --';
-        const formattedEnd = convertTimeZone(endTime, fromTZ, toTZ) || '--:-- --';
-        return `${formattedStart} - ${formattedEnd}`;
+        if (!startTime || !endTime) return { original: '--:-- -- - --:-- --', converted: '--:-- --' };
+        
+        // Create a base date for consistent time conversion
+        const baseDate = new Date();
+        baseDate.setHours(0, 0, 0, 0);
+        
+        // Convert times to 24-hour format for comparison
+        const startMinutes = timeToMinutes(startTime);
+        const endMinutes = timeToMinutes(endTime);
+        const isNightShift = startMinutes >= endMinutes;
+        
+        // Create original time range string
+        const originalTime = `${startTime} - ${endTime}${isNightShift ? ' Night' : ''}`;
+        
+        // Convert start time
+        const formattedStart = convertTimeZone(startTime, fromTZ, toTZ, baseDate) || '--:-- --';
+        
+        // If it's a night shift, add 1 day for end time
+        if (isNightShift) {
+            const nextDay = new Date(baseDate);
+            nextDay.setDate(nextDay.getDate() + 1);
+        }
+        
+        // Convert end time
+        const formattedEnd = convertTimeZone(endTime, fromTZ, toTZ, baseDate) || '--:-- --';
+        
+        // Create converted time range string
+        const convertedTime = `${formattedStart} - ${formattedEnd}${isNightShift ? ' Night' : ''}`;
+        
+        return {
+            original: originalTime,
+            converted: convertedTime
+        };
     } catch (error) {
         console.error('Error formatting time range:', error);
         return '--:-- -- - --:-- --';
@@ -329,10 +388,24 @@ function formatTimeRange(startTime, endTime, fromTZ, toTZ) {
 
 // Function to load employees into the table
 function loadEmployees() {
-    const employees = JSON.parse(localStorage.getItem('employees') || '[]');
+    let employees = [];
+    try {
+        const storedEmployees = localStorage.getItem('employees');
+        employees = storedEmployees ? JSON.parse(storedEmployees) : [];
+        console.log('Loaded employees:', employees);
+    } catch (error) {
+        console.error('Error loading employees:', error);
+        employees = [];
+    }
+    
     const tableBody = document.getElementById('employeeTableBody');
-    const fromTZ = document.getElementById('fromTimezone').value;
-    const toTZ = document.getElementById('toTimezone').value;
+    if (!tableBody) {
+        console.error('Table body element not found!');
+        return;
+    }
+    
+    const fromTZ = document.getElementById('fromTimezone')?.value || 'IST';
+    const toTZ = document.getElementById('toTimezone')?.value || 'EDT';
     
     // Clear the table
     tableBody.innerHTML = '';
@@ -353,12 +426,32 @@ function loadEmployees() {
     employees.forEach((employee, index) => {
         const row = document.createElement('tr');
         
+        // Ensure times are in 12-hour format
+        const formatTo12Hour = (timeStr) => {
+            if (!timeStr) return '';
+            if (timeStr.includes('AM') || timeStr.includes('PM')) return timeStr;
+            
+            // Convert 24h to 12h format
+            const [hours, minutes] = timeStr.split(':').map(Number);
+            const period = hours >= 12 ? 'PM' : 'AM';
+            const hour12 = hours % 12 || 12;
+            return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
+        };
+        
+        const formattedStartTime = formatTo12Hour(employee.startTime);
+        const formattedEndTime = formatTo12Hour(employee.endTime);
+        
         // Get time of day for start time
-        const timeOfDay = getTimeOfDay(employee.startTime);
+        const timeOfDay = getTimeOfDay(formattedStartTime);
         const timeOfDayLower = timeOfDay.toLowerCase();
         
+        // Calculate if this is a night shift (start time is after end time)
+        const startHour = parseInt(formattedStartTime.split(':')[0]);
+        const endHour = parseInt(formattedEndTime.split(':')[0]);
+        const isNightShift = startHour >= endHour;
+        
         // Format time range with day/night indicators
-        const timeRange = formatTimeRange(employee.startTime, employee.endTime, fromTZ, toTZ);
+        const timeRange = formatTimeRange(formattedStartTime, formattedEndTime, fromTZ, toTZ);
         
         // Create row HTML
         row.innerHTML = `
@@ -371,7 +464,7 @@ function loadEmployees() {
             <td class="align-middle">
                 <div class="time-slot">
                     <i class="bi bi-${getTimeOfDayIcon(timeOfDayLower)} me-1"></i>
-                    ${timeRange.original}
+                    ${formattedStartTime} - ${formattedEndTime}${isNightShift ? ' Night' : ''}
                 </div>
             </td>
             <td class="align-middle">
@@ -380,7 +473,7 @@ function loadEmployees() {
                     ${timeOfDay}
                 </span>
             </td>
-            <td class="align-middle">${timeRange.converted}</td>
+            <td class="align-middle">${timeRange.converted || '--:-- --'}</td>
             <td class="align-middle">
                 <button class="btn btn-sm btn-outline-danger" onclick="deleteEmployee(${index})">
                     <i class="bi bi-trash"></i> Delete
