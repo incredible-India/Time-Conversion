@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Conversion By Moda Vi Devs</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-gradient">
+                <i class="bi bi-clock-history me-2"></i>
+                Time Convertor
+                <span class="text-primary">By Moda Vi</span>
+            </h1>
+            <p class="text-muted">Convert time zones with daylight saving time support</p>
+        </div>
+        
+        <!-- Time Converter Section -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h3><i class="bi bi-clock"></i> Time Zone Converter</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="timeInput" class="form-label">Enter Time (HH:MM):</label>
+                            <input type="time" class="form-control" id="timeInput" oninput="updateTimeDisplay()">
+                        </div>
+                        <div class="mb-3">
+                            <label for="timezoneSelect" class="form-label">Select Time Zone:</label>
+                            <div class="mb-3">
+                                <label class="form-label">From Timezone:</label>
+                                <select class="form-select mb-2" id="fromTimezone" onchange="updateTimeDisplay()">
+                                    <option value="IST" selected>Indian Standard Time (IST)</option>
+                                    <option value="EST">Eastern Standard Time (EST) - Winter</option>
+                                    <option value="EDT">Eastern Daylight Time (EDT) - Summer</option>
+                                    <option value="PST">Pacific Standard Time (PST) - Winter</option>
+                                    <option value="PDT">Pacific Daylight Time (PDT) - Summer</option>
+                                    <option value="GMT">Greenwich Mean Time (GMT)</option>
+                                    <option value="CET">Central European Time (CET)</option>
+                                </select>
+                                <label class="form-label">To Timezone:</label>
+                                <select class="form-select" id="toTimezone" onchange="updateTimeDisplay()">
+                                    <option value="EST">Eastern Standard Time (EST) - Winter</option>
+                                    <option value="EDT" selected>Eastern Daylight Time (EDT) - Summer</option>
+                                    <option value="PST">Pacific Standard Time (PST) - Winter</option>
+                                    <option value="PDT">Pacific Daylight Time (PDT) - Summer</option>
+                                    <option value="IST">Indian Standard Time (IST)</option>
+                                    <option value="GMT">Greenwich Mean Time (GMT)</option>
+                                    <option value="CET">Central European Time (CET)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="result-box p-3 bg-light rounded">
+                            <h4>Converted Time:</h4>
+                            <div id="convertedTime" class="h3 text-primary">--:-- --</div>
+                            <div id="timeOfDay" class="h5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Management Section -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h3>Add New Employee</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="employeeName" class="form-label">Employee Name:</label>
+                            <input type="text" class="form-control" id="employeeName" placeholder="Enter name" required>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label for="startTime" class="form-label">Available From:</label>
+                            <input type="time" class="form-control" id="startTime" required>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label for="endTime" class="form-label">Available To:</label>
+                            <input type="time" class="form-control" id="endTime" required>
+                        </div>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-success w-100" onclick="addEmployee()">
+                            <i class="bi bi-plus-circle me-1"></i> Add
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Table Section -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h3>Employee Availability</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Employee Name</th>
+                                <th>Available Time (IST)</th>
+                                <th>Time of Day</th>
+                                <th>Converted Time</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeeTableBody">
+                            <!-- Employee data will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- Bootstrap JS and Popper.js -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JavaScript -->
+    <script src="./script.js"></script>
+</body>
+</html>
